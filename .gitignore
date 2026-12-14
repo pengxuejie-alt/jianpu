@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# 运行缓存、模型权重和生成结果
+cache/
+output/
+
+# 打包好的安装包
+*.zip
+
+.streamlit/secrets.toml
+.env
+*.onnx

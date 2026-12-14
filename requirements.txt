@@ -1,0 +1,34 @@
+# ==============================================================================
+# 批量 MP3 + 歌词自动对齐生成简谱工程 (.musicxml) 工具依赖清单
+# 目标环境: Windows 10/11 + Conda (Python 3.10)
+#
+# [可选 GPU 加速提示] 若本机配有 NVIDIA 显卡，建议先安装带 CUDA 的 PyTorch 与 ONNX Runtime GPU：
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+#   pip install onnxruntime-gpu
+# 无独立显卡的机器直接执行 pip install -r requirements.txt 即可自动使用 CPU 运行。
+# ==============================================================================
+
+numpy>=1.23.5,<2.0.0
+setuptools>=68.0,<81.0
+scipy>=1.10.0
+pandas>=2.0.0
+streamlit>=1.32.0
+
+# 深度学习与语音强制对齐 (自动检测 CUDA / CPU)
+torch>=2.1.0
+torchaudio>=2.1.0
+openai-whisper>=20231117
+stable-ts>=2.16.0
+
+# 人声分离 (优先使用 audio-separator UVR-MDX-NET，内置 demucs 双重兜底；锁定 <0.31 兼容 numpy 1.x 免回溯)
+audio-separator>=0.17.0,<0.31.0
+onnxruntime>=1.17.0
+demucs>=4.0.1
+
+# 音频特征分析、主旋律音符提取与 MusicXML 制谱
+librosa>=0.10.1
+soundfile>=0.12.1
+basic-pitch>=0.3.2
+music21>=9.1.0
+reportlab>=4.0.0
+pypdfium2>=4.25.0

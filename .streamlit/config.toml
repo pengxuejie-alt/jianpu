@@ -1,0 +1,8 @@
+[server]
+headless = false
+maxUploadSize = 100
+enableCORS = true
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false
