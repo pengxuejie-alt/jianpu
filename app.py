@@ -8,8 +8,15 @@ from __future__ import annotations
 
 import hashlib
 import importlib
-import inspect
 import io
+import warnings
+
+# resampy 仍通过 pkg_resources 读数据；setuptools>=81 会在服务器日志里刷这条警告
+warnings.filterwarnings(
+    "ignore",
+    message="pkg_resources is deprecated as an API",
+    category=UserWarning,
+)
 import os
 import shutil
 import threading
@@ -22,16 +29,21 @@ from typing import Dict, List, Optional, Tuple
 import pandas as pd
 import streamlit as st
 
+import accompaniment_pdf as _accompaniment_pdf_mod
+import chord_engine as _chord_engine_mod
+import ensemble_parts as _ensemble_parts_mod
 import jianpu_pdf as _jianpu_pdf_mod
 import pipeline as _pipeline_mod
 
-# 热更新保护：若旧版 Streamlit 进程内存中缓存了升级前的子模块，自动热重载无需重启黑框
-if (
-    "build_compact_quantized_bars_with_orig_indices" not in dir(_jianpu_pdf_mod)
-    or "enable_jianpu" not in inspect.signature(_pipeline_mod.process_single_song).parameters
+# 每次打开页面都重新加载本地模块，避免黑色窗口里留着旧的出谱代码
+for _mod in (
+    _jianpu_pdf_mod,
+    _chord_engine_mod,
+    _ensemble_parts_mod,
+    _accompaniment_pdf_mod,
+    _pipeline_mod,
 ):
-    importlib.reload(_jianpu_pdf_mod)
-    importlib.reload(_pipeline_mod)
+    importlib.reload(_mod)
 
 from jianpu_pdf import render_pdf_to_png_bytes_list
 from pipeline import (
@@ -380,7 +392,7 @@ if uploaded_files:
         edited_pair_df = st.data_editor(
             pd.DataFrame(pair_rows),
             key="paired_credits_editor",
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             disabled=["歌名", "音频大小", "有效歌词字数"],
             column_config={
@@ -483,7 +495,7 @@ start_btn = st.button(
     "🚀 开始批量处理已配对歌曲",
     type="primary",
     disabled=(len(paired_songs) == 0 or not any_score_selected),
-    use_container_width=True,
+    width="stretch",
 )
 
 if start_btn and paired_songs and any_score_selected:
@@ -645,7 +657,7 @@ if song_order:
             file_name=f"曲谱PDF合集_{ts_str}.zip",
             mime="application/zip",
             type="primary",
-            use_container_width=True,
+            width="stretch",
         )
     with col_hdr3:
         all_zip_bytes = _build_zip_bytes(song_results, song_order, mode="both")
@@ -654,7 +666,7 @@ if song_order:
             data=all_zip_bytes,
             file_name=f"曲谱PDF与MusicXML全套_{ts_str}.zip",
             mime="application/zip",
-            use_container_width=True,
+            width="stretch",
         )
 
     table_records = []
@@ -679,7 +691,7 @@ if song_order:
     edited_df = st.data_editor(
         df_summary,
         key="result_table_editor",
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         disabled=["歌名", "音符数"],
         column_config={
@@ -823,7 +835,7 @@ if song_order:
                         mime="application/pdf",
                         type="primary",
                         key=f"dl_pdf_{kind}_{selected_song}",
-                        use_container_width=True,
+                        width="stretch",
                     )
                 with d2:
                     if xml is not None and xml.exists():
@@ -833,7 +845,7 @@ if song_order:
                             file_name=xml.name,
                             mime="application/vnd.recordare.musicxml+xml",
                             key=f"dl_xml_{kind}_{selected_song}",
-                            use_container_width=True,
+                            width="stretch",
                         )
                 for p_i, png_data in enumerate(
                     render_pdf_to_png_bytes_list(pdf, max_pages=4, scale=1.6), start=1
@@ -841,7 +853,7 @@ if song_order:
                     st.image(
                         png_data,
                         caption=f"《{selected_song}》{label} — 第 {p_i} 页",
-                        use_container_width=True,
+                        width="stretch",
                     )
 
     with st.expander(
@@ -951,7 +963,7 @@ if song_order:
             key=f"btn_regen_{selected_song}",
             type="primary",
             disabled=(not single_any),
-            use_container_width=True,
+            width="stretch",
         ):
             with st.spinner(f"正在生成《{selected_song}》所选曲谱 (.pdf + .musicxml) ..."):
                 refreshed = regenerate_song_musicxml(

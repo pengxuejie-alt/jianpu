@@ -17,8 +17,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 COPY requirements.txt /app/requirements.txt
-RUN pip install --upgrade "pip<25" "setuptools<81.0" wheel && \
-    pip install -r /app/requirements.txt
+RUN pip install --upgrade "pip<25" "setuptools>=68.0,<81.0" wheel && \
+    pip install -r /app/requirements.txt && \
+    pip install "setuptools>=68.0,<81.0"
 
 COPY . /app
 

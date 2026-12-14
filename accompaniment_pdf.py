@@ -240,12 +240,20 @@ def _leading_intro_caption(bar_sections: Sequence[str]) -> str:
     return f"    含前奏 {n} 小节" if n else ""
 
 
+def _piano_score_name(ensemble_role: str) -> str:
+    if ensemble_role == "comp":
+        return "钢琴合奏伴奏谱"
+    if ensemble_role == "bass":
+        return "钢琴低音分谱"
+    return "钢琴独奏弹唱谱"
+
+
 def _piano_role_tag(ensemble_role: str) -> str:
     if ensemble_role == "comp":
-        return "合奏伴奏分谱 · 右手和弦，左手与贝斯同音 · "
+        return "合奏伴奏 · 右手和弦，左手与贝斯同音 · "
     if ensemble_role == "bass":
-        return "合奏低音分谱 · "
-    return "独奏弹唱谱 · "
+        return "合奏低音 · "
+    return "独奏弹唱 · "
 
 
 def _draw_tab_measure_pattern(
@@ -946,7 +954,8 @@ def build_piano_accompaniment_pdf(
     bars_per_row = 4
 
     c = canvas.Canvas(str(output_pdf_path), pagesize=A4)
-    c.setTitle(f"{song_title} - 钢琴弹唱伴奏谱")
+    score_name = _piano_score_name(ensemble_role)
+    c.setTitle(f"{song_title} - {score_name}")
 
     # ==========================================================================
     # 分支 A：双手数字简谱钢琴弹唱谱 (dual_jianpu)
@@ -978,7 +987,7 @@ def build_piano_accompaniment_pdf(
                 c.setFont(serif_reg, 10.2)
                 c.setFillColorRGB(0.25, 0.25, 0.25)
                 role_tag = _piano_role_tag(ensemble_role)
-                c.drawCentredString(page_w * 0.5, page_h - 65.0, f"【钢琴弹唱伴奏谱 · {role_tag}双手简谱直弹版】")
+                c.drawCentredString(page_w * 0.5, page_h - 65.0, f"【{score_name} · {role_tag}双手简谱直弹版】")
                 c.setFillColorRGB(0.05, 0.05, 0.05)
                 c.setFont(sans_bold, 11.5)
                 intro_txt = _leading_intro_caption(bar_sections)
@@ -1136,18 +1145,18 @@ def build_piano_accompaniment_pdf(
     # ==========================================================================
     show_jp_hint = piano_notation_mode == "grand_staff_jianpu"
     line_sp = 5.2            # 五线谱线间距 (4 * 5.2 = 20.8pt 谱表高)
-    staff_gap = 34.0         # 高低音谱表间距（中间容纳对齐中文歌词）
-    system_step_h = 118.0
+    staff_gap = 46.0         # 高低音谱表之间只留符干空隙，歌词改画在低音谱下方
+    system_step_h = 196.0
 
     rows_idx = [list(range(i, min(n_bars, i + bars_per_row))) for i in range(0, n_bars, bars_per_row)]
     pages_plan_gs: List[List[Tuple[int, float, List[int]]]] = []
     cur_gs: List[Tuple[int, float, List[int]]] = []
-    cy = page_h - 154.0
+    cy = page_h - 188.0
     for r_i, b_indices in enumerate(rows_idx):
-        if cy < 110.0 and cur_gs:
+        if cy < 156.0 and cur_gs:
             pages_plan_gs.append(cur_gs)
             cur_gs = []
-            cy = page_h - 76.0
+            cy = page_h - 108.0
         cur_gs.append((r_i, cy, b_indices))
         cy -= system_step_h
     if cur_gs:
@@ -1166,7 +1175,7 @@ def build_piano_accompaniment_pdf(
             c.setFillColorRGB(0.25, 0.25, 0.25)
             sub_tag = "五线谱大谱表 + 和弦 + 简谱提示" if show_jp_hint else "标准五线谱高低音大谱表"
             sub_tag = f"{_piano_role_tag(ensemble_role)}{sub_tag}"
-            c.drawCentredString(page_w * 0.5, page_h - 65.0, f"【钢琴弹唱伴奏谱 · {sub_tag}】")
+            c.drawCentredString(page_w * 0.5, page_h - 65.0, f"【{score_name} · {sub_tag}】")
 
             c.setFillColorRGB(0.05, 0.05, 0.05)
             c.setFont(sans_bold, 11.2)
@@ -1186,13 +1195,16 @@ def build_piano_accompaniment_pdf(
         else:
             c.setFillColorRGB(0.35, 0.35, 0.35)
             c.setFont(serif_reg, 9.2)
-            c.drawString(margin_l, page_h - 34.0, f"{song_title} — 钢琴弹唱伴奏谱 (1 = {key_acc}{key_letter})")
+            c.drawString(margin_l, page_h - 34.0, f"{song_title} — {score_name} (1 = {key_acc}{key_letter})")
 
         for _, treble_bottom_y, b_indices in p_rows:
             treble_top_y = treble_bottom_y + 4.0 * line_sp
             bass_top_y = treble_bottom_y - staff_gap
             bass_bottom_y = bass_top_y - 4.0 * line_sp
-            lyric_y = bass_top_y + 12.5
+            chord_y = treble_top_y + 34.0
+            jianpu_y = treble_top_y + 18.0
+            row_lyrics: List[Tuple[float, str, float, Tuple[float, float, float]]] = []
+            row_floor = bass_bottom_y
 
             # 1. 绘制高音 5 线与低音 5 线
             c.setStrokeColorRGB(0.16, 0.16, 0.16)
@@ -1232,7 +1244,7 @@ def build_piano_accompaniment_pdf(
                 if section != prev_section:
                     c.setFillColorRGB(0.35, 0.28, 0.12)
                     c.setFont(sans_bold, 8.0)
-                    c.drawString(cur_bx + 2.0, treble_top_y + (28.0 if show_jp_hint else 20.0), section_caption(section))
+                    c.drawString(cur_bx + 2.0, treble_top_y + (48.0 if show_jp_hint else 28.0), section_caption(section))
                     prev_section = section
 
                 # A. 顶部和弦符号
@@ -1241,7 +1253,7 @@ def build_piano_accompaniment_pdf(
                     cx = cur_bx + inner_pad + span_w * ((ce.in_bar_beat + 0.15) / 4.0)
                     c.setFillColorRGB(0.05, 0.05, 0.05)
                     c.setFont(sans_bold, 7.6 if len(sym) > 6 else (8.6 if len(sym) > 4 else 10.2))
-                    c.drawString(cx, treble_top_y + (16.5 if show_jp_hint else 8.5), sym)
+                    c.drawString(cx, chord_y if show_jp_hint else treble_top_y + 10.0, sym)
 
                 # B. 高音谱表右手主旋律音符 + 歌词 (+可选简谱数字提示)
                 rh_beam_groups: Dict[int, List[Tuple[float, float, int]]] = {}
@@ -1257,12 +1269,12 @@ def build_piano_accompaniment_pdf(
                             oct_mark = ("'" * oct_h) if oct_h > 0 else (("," * abs(oct_h)) if oct_h < 0 else "")
                             c.setFillColorRGB(0.45, 0.45, 0.45)
                             c.setFont(sans_bold, 6.4)
-                            c.drawCentredString(nx, treble_top_y + 7.2, f"{dig_h}{oct_mark}")
+                            c.drawCentredString(nx, jianpu_y, f"{dig_h}{oct_mark}")
                             if ev.get("lyric"):
                                 lyr = str(ev["lyric"])
-                                c.setFillColorRGB(0.2, 0.2, 0.2)
-                                c.setFont(sans_reg, 8.0 if len(lyr) <= 2 else 7.0)
-                                c.drawCentredString(nx, lyric_y, lyr)
+                                row_lyrics.append(
+                                    (nx, lyr, 8.0 if len(lyr) <= 2 else 7.0, (0.2, 0.2, 0.2))
+                                )
                         continue
 
                     if ev["is_rest"]:
@@ -1281,15 +1293,19 @@ def build_piano_accompaniment_pdf(
                         if show_jp_hint:
                             _, dig_h, oct_h = _midi_to_jianpu_pitch(pm, base_do_midi, prefer_flats)
                             oct_mark = ("'" * oct_h) if oct_h > 0 else (("," * abs(oct_h)) if oct_h < 0 else "")
+                            step_h, _acc_h = _midi_to_staff_step(pm, prefer_flats)
+                            note_y = treble_bottom_y + (step_h - 30) * (line_sp * 0.5)
+                            stem_clear = note_y + (18.0 if stem_dir > 0 else 5.0)
+                            hint_y = max(jianpu_y, stem_clear + 7.0)
                             c.setFillColorRGB(0.32, 0.32, 0.32)
                             c.setFont(sans_bold, 7.2)
-                            c.drawCentredString(nx, treble_top_y + 7.2, f"{dig_h}{oct_mark}")
+                            c.drawCentredString(nx, hint_y, f"{dig_h}{oct_mark}")
 
                         if ev.get("lyric"):
                             lyr = str(ev["lyric"])
-                            c.setFillColorRGB(0.05, 0.05, 0.05)
-                            c.setFont(sans_reg, 9.6 if len(lyr) <= 2 else 8.0)
-                            c.drawCentredString(nx, lyric_y, lyr)
+                            row_lyrics.append(
+                                (nx, lyr, 9.6 if len(lyr) <= 2 else 8.0, (0.05, 0.05, 0.05))
+                            )
 
                 # 右手八分/十六分连梁或单音符尾钩
                 c.setStrokeColorRGB(0.05, 0.05, 0.05)
@@ -1342,6 +1358,7 @@ def build_piano_accompaniment_pdf(
                         sans_bold,
                         stem_dir=-1,
                     )
+                    row_floor = min(row_floor, sy_tip)
                     if dur_t <= 2:
                         lh_stems.append((sx, sy_tip))
 
@@ -1372,6 +1389,14 @@ def build_piano_accompaniment_pdf(
                     c.line(bar_end_x, bass_bottom_y, bar_end_x, treble_top_y)
 
                 cur_bx = bar_end_x
+
+            # 歌词统一放在本行最低的低音符干之下，避免和低音音符叠在一起
+            if row_lyrics:
+                lyric_y = min(row_floor - 14.0, bass_bottom_y - 28.0)
+                for lx, lyr, lsize, lrgb in row_lyrics:
+                    c.setFillColorRGB(*lrgb)
+                    c.setFont(sans_reg, lsize)
+                    c.drawCentredString(lx, lyric_y, lyr)
 
         if tot_pages > 1:
             c.setFillColorRGB(0.45, 0.45, 0.45)
